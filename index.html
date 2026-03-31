@@ -1,0 +1,263 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Quincaillerie Expert Pro v16 - Faustin</title>
+    
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.5.25/jspdf.plugin.autotable.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    
+    <link rel="stylesheet" href="style.css">
+</head>
+<body>
+    <header>
+        <div class="header-container">
+            <div class="header-left">
+                <img src="" id="header-avatar" class="avatar-circle">
+                <div class="logo" id="display-shop-name">🛠️ CHRGMENT...</div>
+            </div>
+            <nav class="nav-links">
+                <button onclick="voirPage('stock')" class="btn-nav active">📦 Stock</button>
+                <button onclick="voirPage('devis')" class="btn-nav info">📄 Devis</button>
+                <button onclick="voirPage('analytics')" class="btn-nav success">📈 Analytics</button>
+                <button onclick="voirPage('dettes')" class="btn-nav danger">💸 Dettes</button>
+                <button onclick="voirPage('depenses')" class="btn-nav warning">📉 Dépenses</button>
+                <button onclick="voirPage('params')" class="btn-nav">⚙️ Paramètres</button>
+            </nav>
+            <div class="header-actions">
+                <button id="theme-toggle" class="btn-icon">🌗</button>
+            </div>
+        </div>
+    </header>
+
+    <main class="container">
+        <div id="page-stock" class="page">
+            <div class="stats-grid">
+                <div class="stat-card value-stock">
+                    <h4>Valeur Stock (Achat)</h4>
+                    <p id="total-stock-value">0 CFA</p>
+                </div>
+                <div class="stat-card alert-stock">
+                    <h4>Alertes Stock</h4>
+                    <p id="alert-count">0</p>
+                </div>
+            </div>
+
+            <div class="card" id="alert-category-box" style="display:none; border-left: 5px solid var(--danger);">
+                <h3>⚠️ Alertes par Rayon</h3>
+                <div id="category-alerts-list" class="category-grid"></div>
+            </div>
+
+            <div class="main-grid">
+                <div class="left-col">
+                    <div class="card">
+                        <h3>➕ Entrée Nouveau Lot</h3>
+                        <form id="stock-form">
+                            <input type="text" id="name" placeholder="Désignation (ex: Ciment Bénin)" required>
+                            <select id="category" required>
+                                <option value="" disabled selected>Choisir un rayon</option>
+                                <option value="Divers">📦 Divers</option>
+                                <option value="Plomberie">🚰 Plomberie</option>
+                                <option value="Électricité">⚡ Électricité</option>
+                                <option value="Maçonnerie">🧱 Maçonnerie</option>
+                                <option value="Peinture">🎨 Peinture</option>
+                                <option value="Outillage">🛠️ Outillage</option>
+                            </select>
+                            <div class="form-row">
+                                <input type="number" id="p_achat" placeholder="Prix Achat" required>
+                                <input type="number" id="p_vente" placeholder="Prix Vente" required>
+                            </div>
+                            <div class="form-row">
+                                <input type="number" id="qty" placeholder="Quantité" required>
+                                <input type="number" id="seuil" value="5" title="Seuil d'alerte">
+                            </div>
+                            <button type="submit" class="btn-primary">Enregistrer / Fusionner</button>
+                        </form>
+                    </div>
+
+                    <div class="card basket-card">
+                        <div class="card-header">
+                            <h3>🛒 Panier Vente</h3>
+                            <button onclick="validerVente()" class="btn-success">💰 Valider la Vente</button>
+                        </div>
+                        <div class="table-wrapper panier-table">
+                            <table>
+                                <thead><tr><th>Art.</th><th>Qté</th><th>Total</th><th></th></tr></thead>
+                                <tbody id="cart-body"></tbody>
+                            </table>
+                        </div>
+                        <div class="discount-zone">
+                            <label>Remise Accordée :</label>
+                            <input type="number" id="cart-discount" value="0" oninput="renderPanier()" placeholder="CFA">
+                        </div>
+                        <div class="cart-footer" id="cart-total-display">Net à Payer : 0 CFA</div>
+                    </div>
+                </div>
+
+                <div class="right-col">
+                    <div class="card inventaire-card">
+                        <div class="card-header">
+                            <h3>📦 Inventaire Stock</h3>
+                            <div class="filter-group">
+                                <select id="filter-category" onchange="renderInventaire()">
+                                    <option value="Toutes">Tous les rayons</option>
+                                    <option value="Plomberie">Plomberie</option>
+                                    <option value="Électricité">Électricité</option>
+                                    <option value="Maçonnerie">Maçonnerie</option>
+                                    <option value="Peinture">Peinture</option>
+                                    <option value="Outillage">Outillage</option>
+                                    <option value="Divers">Divers</option>
+                                </select>
+                                <input type="text" id="search" oninput="renderInventaire()" placeholder="Rechercher...">
+                            </div>
+                        </div>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead><tr><th>Article</th><th>Achat</th><th>Vente</th><th>Stock</th><th>Vendre</th></tr></thead>
+                                <tbody id="inventory-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-devis" class="page" style="display:none;">
+            <div class="main-grid">
+                <div class="left-col">
+                    <div class="card devis-simul-card">
+                        <h3>📝 Devis Client (Simulation)</h3>
+                        <div class="table-wrapper">
+                            <table>
+                                <thead><tr><th>Art.</th><th>Qté</th><th>Total</th></tr></thead>
+                                <tbody id="devis-body"></tbody>
+                            </table>
+                        </div>
+                        <div class="cart-footer" id="devis-total-display">Total estimé : 0 CFA</div>
+                        <button onclick="imprimerDevis()" class="btn-primary" style="margin-top:15px">🖨️ Imprimer le Devis</button>
+                        <button onclick="viderDevis()" class="btn-alt">🗑️ Vider</button>
+                    </div>
+                </div>
+                <div class="right-col">
+                    <div class="card">
+                        <h3>🔍 Articles dispo. pour devis</h3>
+                        <input type="text" id="search-devis" oninput="renderInventaire()" placeholder="Chercher article...">
+                        <div class="table-wrapper devis-list-table">
+                            <table>
+                                <thead><tr><th>Désignation</th><th>Prix Vente</th><th>Action</th></tr></thead>
+                                <tbody id="devis-inventory-body"></tbody>
+                            </table>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-analytics" class="page" style="display:none;">
+            <div class="stats-grid">
+                <div class="stat-card value-stock"><h4>Ventes (Jour)</h4><p id="day-ca-val">0 CFA</p></div>
+                <div class="stat-card alert-stock"><h4>Profit Net (Jour)</h4><p id="day-profit-val">0 CFA</p></div>
+            </div>
+            
+            <div class="card whatsapp-rapport-card">
+                <h3>📲 Clôture de Caisse Mobile</h3>
+                <p>Générez un rapport complet de la journée à envoyer par WhatsApp.</p>
+                <button onclick="envoyerRapportJournalier()" class="btn-success btn-whatsapp">Envoyer le Bilan Jour</button>
+            </div>
+
+            <div class="charts-container">
+                <div class="chart-card"><canvas id="salesChart"></canvas></div>
+            </div>
+
+            <div class="card historiques-card">
+                <h3>📜 Journal Obligatoire des Ventes</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead><tr><th>Date</th><th>Référence</th><th>Articles</th><th>Total Net</th><th>Action</th></tr></thead>
+                        <tbody id="history-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-dettes" class="page" style="display:none;">
+            <div class="card debts-form-card">
+                <h3>💸 Enregistrer une Nouvelle Dette</h3>
+                <form id="debt-form" class="form-row">
+                    <input type="text" id="d-client" placeholder="Nom Client" required>
+                    <input type="text" id="d-phone" placeholder="WhatsApp (ex: 229XXXXXXXX)" required>
+                    <input type="number" id="d-montant" placeholder="Montant de la Dette" required>
+                    <button type="submit" class="btn-primary">Enregistrer Dette</button>
+                </form>
+            </div>
+            <div class="card debts-list-card">
+                <h3>📋 Liste des Clients Endettés</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead><tr><th>Client / Contact</th><th>Somme Restante</th><th>Date</th><th>Action</th></tr></thead>
+                        <tbody id="debt-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-depenses" class="page" style="display:none;">
+            <div class="card exp-form-card">
+                <h3>📉 Enregistrer une Sortie de Caisse (Dépense)</h3>
+                <form id="exp-form" class="form-row">
+                    <input type="text" id="e-motive" placeholder="Motif (ex: Loyer, Electricité, Transport)" required>
+                    <input type="number" id="e-amount" placeholder="Montant" required>
+                    <button type="submit" class="btn-primary">Valider Dépense</button>
+                </form>
+            </div>
+            <div class="card exp-list-card">
+                <h3>📜 Journal Chronologique des Dépenses</h3>
+                <div class="table-wrapper">
+                    <table>
+                        <thead><tr><th>Date</th><th>Motif</th><th>Montant (CFA)</th><th>Action</th></tr></thead>
+                        <tbody id="exp-body"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
+        <div id="page-params" class="page" style="display:none;">
+            <div class="card params-card">
+                <h3>⚙️ Personnalisation de l'Entreprise</h3>
+                <form id="config-form">
+                    <div class="profile-upload-zone">
+                        <img src="" id="param-avatar-preview" class="avatar-large">
+                        <input type="file" id="c-avatar" accept="image/*" style="display:none" onchange="previsualiserAvatar(this)">
+                        <button type="button" onclick="document.getElementById('c-avatar').click()" class="btn-alt">📷 Changer l'Avatar</button>
+                    </div>
+                    <div class="form-row config-name-phone">
+                        <input type="text" id="c-name" placeholder="Nom de la Quincaillerie">
+                        <input type="text" id="c-phone" placeholder="Numéro WhatsApp (Rapport)">
+                    </div>
+                    <input type="text" id="c-address" placeholder="Adresse complète">
+                    <input type="text" id="c-slogan" placeholder="Slogan personnalisé (Bas de reçu)">
+                    <textarea id="c-note" placeholder="Note ou conditions de vente (ex: Ni repris ni échangé)" rows="2"></textarea>
+                    
+                    <div class="form-row config-color-row">
+                        <label>Thème Couleur Reçu :</label>
+                        <select id="c-color">
+                            <option value="blue">Bleu Professionnel</option>
+                            <option value="black">Noir Sobre</option>
+                            <option value="green">Vert Succès</option>
+                            <option value="red">Rouge Alerte</option>
+                        </select>
+                    </div>
+                    <button type="submit" class="btn-primary" style="margin-top:20px;">💾 Sauvegarder les Réglages</button>
+                </form>
+            </div>
+        </div>
+    </main>
+
+    <script src="script.js"></script>
+</body>
+    </html> 
+   
